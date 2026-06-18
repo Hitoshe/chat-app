@@ -19,11 +19,15 @@ public class User {
     @Column(unique = true, nullable = false)
     private String username;
 
+    @Column(nullable = false)
     private String password;
 
     private String email;
 
     private String avatarUrl;
+    private String cardUrl;
 
-    private String role; // "ROLE_USER" or "ROLE_ADMIN"
+    private String role; // ADMIN, USER, or BANNED
+
+    private String status;
 }

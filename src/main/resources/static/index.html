@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pigeon Protocol</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="auth-overlay">
+    <div class="login-card">
+        <p class="eyebrow">Secure chat workspace</p>
+        <h1>Pigeon Protocol</h1>
+        <p class="auth-copy">Private messaging with a sharp interface and session-protected access.</p>
+        <input type="text" id="log-user" placeholder="Username">
+        <input type="email" id="log-email" placeholder="Email (required for sign up)">
+        <input type="password" id="log-pass" placeholder="Password">
+        <button class="btn-val" onclick="auth('login')">Sign in</button>
+        <button class="btn-val btn-outline" onclick="auth('register')">Create account</button>
+    </div>
+</div>
+
+<nav id="top-nav" class="hidden">
+    <button id="nav-chats" class="nav-link active" onclick="showView('chats', this)">Chats</button>
+    <button id="nav-contacts" class="nav-link" onclick="showView('contacts', this)">People</button>
+    <button id="nav-profile" class="nav-link" onclick="showView('profile', this)">Profile</button>
+    <button id="admin-link" class="nav-link hidden" onclick="window.location.href='/admin.html'">Admin</button>
+    <button class="nav-link" onclick="logout()">Sign out</button>
+</nav>
+
+<div id="view-chats" class="view active">
+    <aside id="sidebar">
+        <button onclick="toggleSidebar()" class="sidebar-toggle" type="button">Menu</button>
+        <div class="sidebar-content">
+            <div class="sidebar-header-row">
+                <div class="sidebar-header">Groups</div>
+                <button onclick="createGroup()" class="icon-btn" type="button">+</button>
+            </div>
+            <div id="active-groups" class="stack-list"></div>
+            <div class="sidebar-header with-gap">Direct</div>
+            <div id="active-chats" class="stack-list"></div>
+        </div>
+    </aside>
+
+    <section id="chat-main">
+        <div id="chat-stage">
+            <div id="chat-empty-state" class="empty-panel">
+                <p class="eyebrow">Ready</p>
+                <h2>Select a conversation</h2>
+                <p>Open an existing chat or find someone new in the People tab.</p>
+            </div>
+
+            <article id="player-card" class="hidden">
+                <div class="card-topline">
+                    <span id="target-kind" class="card-chip">Direct chat</span>
+                </div>
+                <div id="target-avatar" class="avatar-frame"></div>
+                <div id="target-info-footer">
+                    <h2 id="target-name"></h2>
+                    <p id="target-meta" class="sub-text"></p>
+                    <div class="status-box">
+                        <span id="target-status">Available</span>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <section class="chat-viewport">
+            <div id="message-area"></div>
+            <div id="input-area">
+                <input type="file" id="chat-file-input" class="hidden" accept="image/*" onchange="uploadChatFile()">
+                <button class="val-file-btn" type="button" onclick="document.getElementById('chat-file-input').click()" aria-label="Upload image">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.82-2.82l8.49-8.48"></path></svg>
+                </button>
+                <input type="text" id="msg-input" placeholder="Write a message...">
+                <button class="btn-val send-btn" type="button" onclick="sendMessage()">Send</button>
+            </div>
+        </section>
+    </section>
+</div>
+
+<div id="view-contacts" class="view">
+    <div class="search-page">
+        <p class="eyebrow">Discover people</p>
+        <input type="text" id="user-search" class="val-input-big" placeholder="Search by username..." oninput="searchUsers()">
+        <div id="search-results" class="search-results-grid"></div>
+    </div>
+</div>
+
+<div id="view-profile" class="view">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div>
+                <p class="eyebrow">Personal settings</p>
+                <h2 class="cyan-text">Your profile</h2>
+            </div>
+            <p class="profile-note">Crop your images before upload for cleaner cards and avatars.</p>
+        </div>
+
+        <div class="preview-container">
+            <div class="preview-column">
+                <div id="ava-pre" class="preview-box">Avatar</div>
+                <button class="btn-secondary" type="button" onclick="document.getElementById('prof-avatar-input').click()">Choose avatar</button>
+            </div>
+            <div class="preview-column preview-column-wide">
+                <div id="card-pre" class="preview-box">Card background</div>
+                <button class="btn-secondary" type="button" onclick="document.getElementById('prof-card-input').click()">Choose background</button>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            <label for="prof-username">Username</label>
+            <input type="text" id="prof-username">
+            <label for="prof-status">Status</label>
+            <input type="text" id="prof-status" maxlength="80">
+            <label for="prof-email">Email</label>
+            <input type="email" id="prof-email">
+        </div>
+
+        <input type="file" id="prof-avatar-input" class="hidden" accept="image/*" onchange="handleAssetSelection('avatar')">
+        <input type="file" id="prof-card-input" class="hidden" accept="image/*" onchange="handleAssetSelection('card')">
+
+        <button class="btn-val" type="button" onclick="saveProfile()">Save profile</button>
+    </div>
+</div>
+
+<div id="crop-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="crop-modal-title">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">Image editor</p>
+                <h3 id="crop-modal-title">Crop image</h3>
+            </div>
+            <button class="icon-btn" type="button" onclick="closeCropModal()">×</button>
+        </div>
+        <div class="cropper-shell">
+            <img id="crop-image" alt="Crop preview">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-secondary" type="button" onclick="closeCropModal()">Cancel</button>
+            <button class="btn-val modal-confirm" type="button" onclick="confirmCrop()">Apply crop</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

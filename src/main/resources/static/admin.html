@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pigeon Protocol Admin</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap');
+
+        :root {
+            --red: #ff4655;
+            --cyan: #00f5d4;
+            --dark: #09111a;
+            --panel: #121d28;
+            --panel-2: #172534;
+            --border: rgba(255, 255, 255, 0.08);
+            --muted: #93a4b8;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 40px;
+            background: linear-gradient(180deg, #081019, #09111a);
+            color: #f5f7fb;
+            font-family: 'Oswald', sans-serif;
+        }
+        .shell {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--cyan);
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+        h1 {
+            margin: 0 0 12px;
+            font-size: 42px;
+            text-transform: uppercase;
+        }
+        .sub {
+            margin: 0 0 24px;
+            color: var(--muted);
+            max-width: 700px;
+            line-height: 1.5;
+        }
+        .panel {
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(18, 29, 40, 0.98), rgba(10, 16, 24, 0.98));
+            overflow: hidden;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 16px 18px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            color: var(--muted);
+            font-size: 12px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .btn {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.03);
+            color: #f5f7fb;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+        .btn.red {
+            background: var(--red);
+            border-color: transparent;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            background: rgba(0, 245, 212, 0.08);
+        }
+        #status {
+            margin-bottom: 18px;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <p class="eyebrow">Restricted area</p>
+    <h1>Admin console</h1>
+    <p class="sub">This page is server-protected. Only authenticated administrators can view or change account roles.</p>
+    <div id="status">Loading users...</div>
+    <div class="panel">
+        <table id="admin-table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function apiFetch(url, options = {}) {
+        const response = await fetch(url, { credentials: 'same-origin', ...options });
+        if (!response.ok) {
+            throw new Error(response.status === 403 ? 'Access denied.' : 'Request failed.');
+        }
+        return response;
+    }
+
+    async function load() {
+        try {
+            const users = await (await apiFetch('/api/users')).json();
+            const body = document.querySelector('tbody');
+            document.getElementById('status').textContent = `${users.length} users loaded`;
+            body.innerHTML = '';
+
+            users.forEach((user) => {
+                body.innerHTML += `
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.username}</td>
+                        <td>${user.email || '—'}</td>
+                        <td><span class="role-badge">${user.role}</span></td>
+                        <td>${user.status || 'Available'}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn" onclick="setRole(${user.id}, 'ADMIN')">Make admin</button>
+                                <button class="btn" onclick="setRole(${user.id}, 'USER')">Make user</button>
+                                <button class="btn red" onclick="setRole(${user.id}, 'BANNED')">Ban</button>
+                                <button class="btn red" onclick="del(${user.id})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+        } catch (error) {
+            document.getElementById('status').textContent = error.message;
+        }
+    }
+
+    async function setRole(id, role) {
+        try {
+            await apiFetch(`/api/users/${id}/role?role=${role}`, { method: 'PATCH' });
+            await load();
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    async function del(id) {
+        if (!confirm('Delete this account?')) {
+            return;
+        }
+
+        try {
+            await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
+            await load();
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    load();
+</script>
+</body>
+</html>
