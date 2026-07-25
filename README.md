@@ -81,3 +81,6 @@ Model Layer: Encapsulated entities and document structures.
 📝 License
 This project is licensed under the MIT License.
 Developed during professional internship at SENLA.
+
+---
+Developed with ❤️ by [Vadzim (Hitoshe)](https://github.com/Hitoshe)
